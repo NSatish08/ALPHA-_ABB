@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Player vs Player | Bio-Synth Edition</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Quicksand:wght@300;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0e27;
+        --accent: #a78bfa;
+        --tiger: #ec4899;
+        --goat: #06b6d4;
+        --glass: rgba(167, 139, 250, 0.1);
+        --dark-bg: #0f1729;
+        --border: #2d1b69;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Quicksand", sans-serif;
+        background: linear-gradient(
+          135deg,
+          #0a0e27 0%,
+          #16213e 50%,
+          #0f1729 100%
+        );
+        color: #e0e7ff;
+        margin: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 25px;
+        background: rgba(10, 14, 39, 0.95);
+        border-bottom: 2px solid var(--border);
+        box-shadow: 0 8px 32px rgba(167, 139, 250, 0.15);
+        z-index: 100;
+        backdrop-filter: blur(10px);
+      }
+
+      .logo {
+        font-family: "Orbitron";
+        color: var(--accent);
+        text-shadow: 0 0 15px rgba(167, 139, 250, 0.5);
+        font-size: 1.2rem;
+        letter-spacing: 2px;
+      }
+
+      .stats-top {
+        display: flex;
+        gap: 15px;
+      }
+
+      .pill {
+        background: rgba(167, 139, 250, 0.08);
+        border: 1px solid var(--border);
+        padding: 6px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+      }
+
+      .pill:hover {
+        background: rgba(167, 139, 250, 0.15);
+        box-shadow: 0 0 12px rgba(167, 139, 250, 0.3);
+      }
+
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        perspective: 1200px;
+      }
+
+      #turnTag {
+        font-family: "Orbitron";
+        font-size: 1rem;
+        margin-bottom: 20px;
+        letter-spacing: 3px;
+        color: var(--tiger);
+      }
+
+      .board-container {
+        position: relative;
+        width: 380px;
+        height: 480px;
+        transform: rotateX(25deg) rotateZ(-3deg);
+        transform-style: preserve-3d;
+        background: linear-gradient(
+          135deg,
+          rgba(167, 139, 250, 0.1) 0%,
+          rgba(6, 182, 212, 0.05) 100%
+        );
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        box-shadow:
+          0 20px 60px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(167, 139, 250, 0.2);
+      }
+
+      #board-svg {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .line {
+        stroke: rgba(167, 139, 250, 0.25);
+        stroke-width: 1.5;
+        opacity: 0.7;
+      }
+
+      .slot {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        background: radial-gradient(
+          circle at 30% 30%,
+          rgba(255, 255, 255, 0.3),
+          rgba(167, 139, 250, 0.2)
+        );
+        border: 2px solid var(--accent);
+        border-radius: 50%;
+        transform: translate(-50%, -50%) translateZ(2px);
+        cursor: pointer;
+        transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        box-shadow: inset 0 0 4px rgba(167, 139, 250, 0.3);
+      }
+
+      .slot:hover {
+        box-shadow:
+          0 0 20px var(--accent),
+          inset 0 0 4px rgba(167, 139, 250, 0.3);
+        transform: translate(-50%, -50%) translateZ(10px) scale(1.5);
+        background: radial-gradient(
+          circle at 30% 30%,
+          rgba(167, 139, 250, 0.6),
+          rgba(167, 139, 250, 0.3)
+        );
+      }
+
+      .target-hint {
+        background: rgba(236, 72, 153, 0.3);
+        border-color: var(--tiger);
+        animation: pulse 1s infinite;
+        box-shadow: 0 0 15px rgba(236, 72, 153, 0.5);
+      }
+
+      .piece {
+        position: absolute;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        pointer-events: none;
+        transform: translate(-50%, -50%) translateZ(25px);
+        transition: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .piece.tiger {
+        filter: drop-shadow(0 0 12px var(--tiger))
+          drop-shadow(0 0 4px rgba(236, 72, 153, 0.5));
+        text-shadow: 0 0 12px var(--tiger);
+      }
+
+      .piece.goat {
+        filter: drop-shadow(0 0 12px var(--goat))
+          drop-shadow(0 0 4px rgba(6, 182, 212, 0.5));
+        text-shadow: 0 0 12px var(--goat);
+      }
+
+      .controls {
+        position: fixed;
+        right: 20px;
+        bottom: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .btn {
+        background: linear-gradient(
+          135deg,
+          rgba(167, 139, 250, 0.1) 0%,
+          rgba(6, 182, 212, 0.05) 100%
+        );
+        border: 1.5px solid var(--border);
+        color: var(--accent);
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      }
+
+      .btn:hover {
+        background: linear-gradient(135deg, var(--accent) 0%, var(--goat) 100%);
+        color: #000;
+        box-shadow:
+          0 0 25px var(--accent),
+          0 4px 15px rgba(0, 0, 0, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .player-modal {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 1100;
+        padding: 20px;
+      }
+
+      .player-modal-card {
+        width: min(520px, 100%);
+        background: rgba(10, 14, 39, 0.98);
+        border: 2px solid rgba(167, 139, 250, 0.22);
+        border-radius: 18px;
+        padding: 32px;
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+        text-align: center;
+      }
+
+      .player-modal-card h2 {
+        font-family: "Orbitron";
+        font-size: 1.9rem;
+        margin-bottom: 10px;
+        color: var(--accent);
+      }
+
+      .player-modal-card p {
+        color: rgba(224, 231, 255, 0.75);
+        margin-bottom: 24px;
+        line-height: 1.6;
+      }
+
+      .player-inputs {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        margin-bottom: 28px;
+      }
+
+      .player-inputs label {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        color: rgba(224, 231, 255, 0.85);
+        font-size: 0.95rem;
+        text-align: left;
+      }
+
+      .player-inputs input {
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(167, 139, 250, 0.25);
+        background: rgba(255, 255, 255, 0.05);
+        color: #fff;
+        font-size: 1rem;
+        outline: none;
+      }
+
+      .player-inputs input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 18px rgba(167, 139, 250, 0.25);
+      }
+
+      .player-actions {
+        display: flex;
+        justify-content: center;
+      }
+
+      #celebration {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: linear-gradient(
+          135deg,
+          rgba(0, 0, 0, 0.95) 0%,
+          rgba(167, 139, 250, 0.1) 50%,
+          rgba(0, 0, 0, 0.95) 100%
+        );
+        z-index: 1000;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(10px);
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.6;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes glow {
+        0%,
+        100% {
+          text-shadow: 0 0 10px var(--accent);
+        }
+        50% {
+          text-shadow: 0 0 30px var(--accent);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="celebration">
+      <h1
+        id="winMsg"
+        style="
+          font-family: Orbitron;
+          font-size: 3rem;
+          color: var(--accent);
+          animation: glow 2s infinite;
+        "
+      >
+        PLAYER WINS
+      </h1>
+      <button
+        class="btn"
+        style="width: 150px; border-radius: 5px; margin-top: 20px"
+        onclick="location.reload()"
+      >
+        REMATCH
+      </button>
+    </div>
+
+    <div id="playerModal" class="player-modal">
+      <div class="player-modal-card">
+        <h2>Enter Player Names</h2>
+        <p>
+          Start your PVP match by naming each player before the game begins.
+        </p>
+        <div class="player-inputs">
+          <label>
+            <span>Player 1 (Tiger)</span>
+            <input
+              id="player1NameInput"
+              type="text"
+              placeholder="Enter tiger name"
+              maxlength="16"
+            />
+          </label>
+          <label>
+            <span>Player 2 (Goat)</span>
+            <input
+              id="player2NameInput"
+              type="text"
+              placeholder="Enter goat name"
+              maxlength="16"
+            />
+          </label>
+        </div>
+        <div class="player-actions">
+          <button class="mode-button" onclick="startP2P()">Start Match</button>
+        </div>
+      </div>
+    </div>
+
+    <header>
+      <div class="logo">BIO-SYNTH ARENA</div>
+      <div class="stats-top">
+        <div class="pill" style="color: var(--tiger)">
+          🐯 <span id="player1Label">Player 1</span>
+        </div>
+        <div class="pill" style="color: var(--goat)">
+          🐏 <span id="player2Label">Player 2</span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px">
+        <a
+          href="mailto:nsxy09@gmail.com"
+          style="color: #888; text-decoration: none; font-size: 0.7rem"
+          >HELP</a
+        >
+        <a
+          href="https://wa.me/919014174623"
+          style="color: #888; text-decoration: none; font-size: 0.7rem"
+          >CONTACT</a
+        >
+      </div>
+    </header>
+
+    <main>
+      <div id="turnTag">P1 (TIGER) TURN</div>
+      <div class="board-container" id="arena">
+        <svg id="board-svg"></svg>
+      </div>
+
+      <div class="controls">
+        <button class="btn" onclick="undo()" id="undoBtn" title="Step Back">
+          ↩️
+        </button>
+        <button class="btn" onclick="toggleMute()" id="muteBtn">🔊</button>
+        <button class="btn" onclick="initGame()">🔄</button>
+      </div>
+    </main>
+
+    <script>
+      const COORDS = {
+        "0,2": [50, 5],
+        "1,0": [10, 25],
+        "1,1": [30, 25],
+        "1,2": [50, 25],
+        "1,3": [70, 25],
+        "1,4": [90, 25],
+        "2,0": [10, 45],
+        "2,1": [30, 45],
+        "2,2": [50, 45],
+        "2,3": [70, 45],
+        "2,4": [90, 45],
+        "3,0": [10, 65],
+        "3,1": [30, 65],
+        "3,2": [50, 65],
+        "3,3": [70, 65],
+        "3,4": [90, 65],
+        "4,0": [10, 85],
+        "4,1": [30, 85],
+        "4,2": [50, 85],
+        "4,3": [70, 85],
+        "4,4": [90, 85],
+        "5,1": [30, 95],
+        "5,2": [50, 95],
+        "5,3": [70, 95],
+      };
+
+      const ADJACENCY = {
+        "0,2": ["1,1", "1,2", "1,3"],
+        "1,0": ["1,1", "2,0"],
+        "1,1": ["0,2", "1,0", "1,2", "2,1"],
+        "1,2": ["0,2", "1,1", "1,3", "2,2"],
+        "1,3": ["0,2", "1,2", "1,4", "2,3"],
+        "1,4": ["1,3", "2,4"],
+        "2,0": ["1,0", "2,1"],
+        "2,1": ["1,1", "2,0", "2,2", "3,1"],
+        "2,2": ["1,2", "2,1", "2,3", "3,2"],
+        "2,3": ["1,3", "2,2", "2,4", "3,3"],
+        "2,4": ["1,4", "2,3"],
+        "3,0": ["3,1", "4,0"],
+        "3,1": ["2,1", "3,0", "3,2", "4,1"],
+        "3,2": ["2,2", "3,1", "3,3", "4,2"],
+        "3,3": ["2,3", "3,2", "3,4", "4,3"],
+        "3,4": ["3,3", "4,4"],
+        "4,0": ["3,0", "4,1"],
+        "4,1": ["3,1", "4,0", "4,2", "5,1"],
+        "4,2": ["3,2", "4,1", "4,3", "5,2"],
+        "4,3": ["3,3", "4,2", "4,4", "5,3"],
+        "4,4": ["3,4", "4,3"],
+        "5,1": ["4,1", "5,2"],
+        "5,2": ["4,2", "5,1", "5,3"],
+        "5,3": ["4,3", "5,2"],
+      };
+
+      let state = {
+        board: {},
+        turn: "TIGER",
+        reserve: 18,
+        captured: 0,
+        selected: null,
+        targets: [],
+        muted: false,
+        players: {
+          tiger: "Player 1",
+          goat: "Player 2",
+        },
+      };
+      let history = [];
+
+      const audio = {
+        tiger: new Audio(
+          "https://assets.mixkit.co/active_storage/sfx/10/10-preview.mp3",
+        ),
+        goat: new Audio(
+          "https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3",
+        ),
+        move: new Audio(
+          "https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3",
+        ),
+      };
+
+      function saveState() {
+        history.push(
+          JSON.stringify({
+            board: { ...state.board },
+            turn: state.turn,
+            reserve: state.reserve,
+            captured: state.captured,
+          }),
+        );
+        document.getElementById("undoBtn").disabled = history.length === 0;
+      }
+
+      function undo() {
+        if (history.length === 0) return;
+        const last = JSON.parse(history.pop());
+        state.board = last.board;
+        state.turn = last.turn;
+        state.reserve = last.reserve;
+        state.captured = last.captured;
+        state.selected = null;
+        state.targets = [];
+        render();
+        document.getElementById("undoBtn").disabled = history.length === 0;
+      }
+
+      function initGame() {
+        state.board = {};
+        state.reserve = 18;
+        state.captured = 0;
+        state.turn = "TIGER";
+        history = [];
+        Object.keys(COORDS).forEach((k) => (state.board[k] = null));
+        ["0,2", "1,2", "2,2", "3,2"].forEach((k) => (state.board[k] = "🐯"));
+        drawGrid();
+        render();
+      }
+
+      function drawGrid() {
+        const svg = document.getElementById("board-svg");
+        svg.innerHTML = "";
+        const seen = new Set();
+        for (let a in ADJACENCY) {
+          ADJACENCY[a].forEach((b) => {
+            const key = [a, b].sort().join("|");
+            if (!seen.has(key)) {
+              const l = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "line",
+              );
+              l.setAttribute("x1", `${COORDS[a][0]}%`);
+              l.setAttribute("y1", `${COORDS[a][1]}%`);
+              l.setAttribute("x2", `${COORDS[b][0]}%`);
+              l.setAttribute("y2", `${COORDS[b][1]}%`);
+              l.classList.add("line");
+              svg.appendChild(l);
+              seen.add(key);
+            }
+          });
+        }
+      }
+
+      function render() {
+        const arena = document.getElementById("arena");
+        arena.querySelectorAll(".slot, .piece").forEach((n) => n.remove());
+        for (let id in COORDS) {
+          const slot = document.createElement("div");
+          slot.className = `slot ${state.targets.includes(id) ? "target-hint" : ""}`;
+          slot.style.left = `${COORDS[id][0]}%`;
+          slot.style.top = `${COORDS[id][1]}%`;
+          slot.onclick = () => handleInput(id);
+          arena.appendChild(slot);
+          if (state.board[id]) {
+            const p = document.createElement("div");
+            p.className = `piece ${state.board[id] === "🐯" ? "tiger" : "goat"}`;
+            p.style.left = `${COORDS[id][0]}%`;
+            p.style.top = `${COORDS[id][1]}%`;
+            p.textContent = state.board[id];
+            if (state.selected === id)
+              p.style.transform = `translate(-50%, -50%) translateZ(40px) scale(1.3)`;
+            arena.appendChild(p);
+          }
+        }
+        const tag = document.getElementById("turnTag");
+        const label =
+          state.turn === "TIGER" ? state.players.tiger : state.players.goat;
+        const role = state.turn === "TIGER" ? "TIGER" : "GOAT";
+        tag.textContent = `${label} (${role}) TURN`;
+        tag.style.color =
+          state.turn === "TIGER" ? "var(--tiger)" : "var(--goat)";
+      }
+
+      function getJumps(pos, b = state.board) {
+        const jumps = {};
+        ADJACENCY[pos].forEach((mid) => {
+          const enemy = state.turn === "TIGER" ? "🐏" : "🐯";
+          if (b[mid] === enemy) {
+            ADJACENCY[mid].forEach((end) => {
+              if (!b[end]) {
+                const [r1, c1] = pos.split(",").map(Number),
+                  [r2, c2] = mid.split(",").map(Number),
+                  [r3, c3] = end.split(",").map(Number);
+                if (
+                  (r1 === r2 && r2 === r3) ||
+                  (c1 === c2 && c2 === c3) ||
+                  (pos === "0,2" && (end === "2,1" || end === "2,3"))
+                )
+                  jumps[end] = mid;
+              }
+            });
+          }
+        });
+        return jumps;
+      }
+
+      function handleInput(id) {
+        const piece = state.board[id];
+        const myPiece = state.turn === "TIGER" ? "🐯" : "🐏";
+        if (piece === myPiece) {
+          state.selected = id;
+          const jumps = getJumps(id);
+          state.targets = [
+            ...ADJACENCY[id].filter((n) => !state.board[n]),
+            ...Object.keys(jumps),
+          ];
+        } else if (state.targets.includes(id)) {
+          saveState();
+          const jumps = getJumps(state.selected);
+          if (jumps[id]) {
+            state.board[jumps[id]] = null;
+            if (state.turn === "TIGER") state.captured++;
+            if (!state.muted)
+              audio[state.turn === "TIGER" ? "tiger" : "goat"].play();
+          } else if (!state.muted) audio.move.play();
+          state.board[state.selected] = null;
+          state.board[id] = myPiece;
+          state.selected = null;
+          state.targets = [];
+          state.turn = state.turn === "TIGER" ? "GOAT" : "TIGER";
+          if (state.turn === "TIGER" && state.reserve > 0) {
+            let bestSlots = Object.keys(COORDS).filter((k) => !state.board[k]);
+            if (bestSlots.length > 0) {
+              let move =
+                bestSlots[Math.floor(Math.random() * bestSlots.length)];
+              state.board[move] = "🐏";
+              state.reserve--;
+              state.turn = "TIGER";
+            }
+          }
+          checkWin();
+        }
+        render();
+      }
+
+      function checkWin() {
+        if (state.captured >= 5) {
+          showWin("🐯 P1 (TIGER) WINS");
+          return true;
+        }
+        let tigerMoves = 0;
+        Object.keys(state.board).forEach((k) => {
+          if (state.board[k] === "🐯") {
+            tigerMoves += ADJACENCY[k].filter((n) => !state.board[n]).length;
+            tigerMoves += Object.keys(getJumps(k)).length;
+          }
+        });
+        if (tigerMoves === 0) {
+          showWin("🐏 P2 (GOAT) WINS");
+          return true;
+        }
+        return false;
+      }
+
+      function showWin(m) {
+        const c = document.getElementById("celebration");
+        document.getElementById("winMsg").textContent = m;
+        c.style.display = "flex";
+      }
+
+      function updatePlayerLabels() {
+        document.getElementById("player1Label").textContent =
+          state.players.tiger;
+        document.getElementById("player2Label").textContent =
+          state.players.goat;
+      }
+
+      function showPlayerModal() {
+        document.getElementById("playerModal").style.display = "flex";
+      }
+
+      function startP2P() {
+        const name1 =
+          document.getElementById("player1NameInput").value.trim() ||
+          "Player 1";
+        const name2 =
+          document.getElementById("player2NameInput").value.trim() ||
+          "Player 2";
+        state.players.tiger = name1;
+        state.players.goat = name2;
+        updatePlayerLabels();
+        document.getElementById("playerModal").style.display = "none";
+        initGame();
+      }
+
+      function toggleMute() {
+        state.muted = !state.muted;
+        document.getElementById("muteBtn").textContent = state.muted
+          ? "🔇"
+          : "🔊";
+      }
+
+      showPlayerModal();
+    </script>
+  </body>
+</html>

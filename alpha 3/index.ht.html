@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Puli Meka | Alpha Strategy Portal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;700&family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <style>
+      :root {
+        --gold: #d4af37;
+        --blood: #ff4d4d;
+        --deep-bg: #020202;
+        --glass: rgba(15, 15, 20, 0.9);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--deep-bg);
+        color: #fff;
+        font-family: "Poppins", sans-serif;
+        overflow: hidden;
+      }
+
+      canvas#bg-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: -1;
+      }
+
+      /* --- INTRO SEQUENCE --- */
+      #introLayer {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        transition: 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .intro-alpha {
+        font-family: "Orbitron";
+        color: var(--gold);
+        letter-spacing: 12px;
+        font-size: 0.9rem;
+        margin-bottom: 15px;
+        opacity: 0;
+        transform: translateY(20px);
+        transition: 1s;
+      }
+      .intro-logo {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        border: 2px solid var(--gold);
+        margin: 20px 0;
+        opacity: 0;
+        transform: scale(0.8);
+        transition: 1.2s;
+        box-shadow: 0 0 40px rgba(212, 175, 55, 0.3);
+      }
+      .intro-title {
+        font-family: "Cinzel Decorative";
+        font-size: 3.5rem;
+        letter-spacing: 8px;
+        opacity: 0;
+        transition: 1.5s;
+      }
+
+      .enter-btn {
+        margin-top: 40px;
+        padding: 15px 45px;
+        background: transparent;
+        border: 1px solid var(--gold);
+        color: var(--gold);
+        font-family: "Orbitron";
+        letter-spacing: 5px;
+        cursor: pointer;
+        opacity: 0;
+        transition: 0.5s;
+        font-weight: bold;
+      }
+      .enter-btn:hover {
+        background: var(--gold);
+        color: #000;
+        box-shadow: 0 0 20px var(--gold);
+      }
+
+      /* --- HEADER --- */
+      header {
+        position: fixed;
+        top: 0;
+        width: 100%;
+        padding: 20px 50px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 100;
+        opacity: 0;
+        transition: 1s;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+      .brand img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid var(--gold);
+      }
+      .brand span {
+        font-family: "Cinzel Decorative";
+        font-size: 1.5rem;
+        color: var(--gold);
+      }
+
+      /* --- MODE CARDS --- */
+      .arena-hub {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        opacity: 0;
+        transition: 2s;
+      }
+      .mode-grid {
+        display: flex;
+        gap: 25px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .mode-card {
+        width: 280px;
+        background: var(--glass);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        padding: 40px 20px;
+        text-align: center;
+        text-decoration: none;
+        color: #fff;
+        transition: 0.4s;
+        position: relative;
+      }
+      .mode-card:hover {
+        transform: translateY(-15px);
+        border-color: var(--gold);
+        background: rgba(212, 175, 55, 0.05);
+      }
+      .mode-icon {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        display: block;
+        filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+      }
+      .mode-card h3 {
+        font-family: "Orbitron";
+        font-size: 1.1rem;
+        margin-bottom: 10px;
+        color: var(--gold);
+      }
+      .mode-card p {
+        font-size: 0.8rem;
+        color: #aaa;
+        line-height: 1.5;
+      }
+
+      /* --- AUDIO CONTROL --- */
+      .audio-deck {
+        position: fixed;
+        bottom: 30px;
+        left: 30px;
+        background: var(--glass);
+        padding: 10px 20px;
+        border-radius: 30px;
+        border: 1px solid #333;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        z-index: 1000;
+        opacity: 0;
+        transition: 1s;
+      }
+      .audio-deck.visible {
+        opacity: 1;
+      }
+      .play-btn {
+        color: var(--gold);
+        cursor: pointer;
+        font-size: 1.2rem;
+      }
+
+      /* --- AI SAGE --- */
+      .ai-wrap {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        z-index: 1000;
+      }
+      .ai-orb {
+        width: 60px;
+        height: 60px;
+        background: radial-gradient(circle at 30% 30%, #d4af37, #8e0000);
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        box-shadow: 0 0 20px var(--gold);
+      }
+      #aiChat {
+        position: absolute;
+        bottom: 80px;
+        right: 0;
+        width: 300px;
+        background: var(--glass);
+        border: 1px solid var(--gold);
+        border-radius: 15px;
+        padding: 20px;
+        display: none;
+        backdrop-filter: blur(10px);
+      }
+
+      @media (max-width: 800px) {
+        .mode-grid {
+          flex-direction: column;
+        }
+        header {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- AUDIO ELEMENT -->
+    <audio id="bgMusic" loop>
+      <source
+        src="https://files.prokerala.com/downloads/ringtones/files/mp3/daakko-daakko-meka-ringtone-pushpa-54911.mp3"
+        type="audio/mpeg"
+      />
+    </audio>
+
+    <!-- INTRO SEQUENCE -->
+    <div id="introLayer">
+      <div class="intro-alpha" id="iAlpha">PRESENTED BY ALPHA</div>
+      <img
+        src="https://i.postimg.cc/2ySpmp1g/logo.jpg"
+        class="intro-logo"
+        id="iLogo"
+      />
+      <h1 class="intro-title" id="iTitle">PULI MEKA</h1>
+      <button class="enter-btn" id="iBtn" onclick="initPortal()">
+        ENTER ARENA
+      </button>
+    </div>
+
+    <!-- HEADER -->
+    <header id="mainHeader">
+      <div class="brand">
+        <img src="https://i.postimg.cc/2ySpmp1g/logo.jpg" />
+        <span>ALPHA STRATEGY</span>
+      </div>
+      <div class="header-right">
+        <a
+          href="https://wa.me/9190114172623"
+          target="_blank"
+          style="color: #fff; font-size: 1.3rem"
+          ><i class="fab fa-whatsapp"></i
+        ></a>
+      </div>
+    </header>
+
+    <!-- HUB -->
+    <main class="arena-hub" id="arenaHub">
+      <div class="mode-grid">
+        <!-- TIGER MODE (Now linked to tg2 per swap request) -->
+        <a href="https://nsatish08.github.io/tg2/" class="mode-card">
+          <span class="mode-icon">🐯</span>
+          <h3>TIGER KING</h3>
+          <p>
+            The predator's path. Control the tigers and decimate the goat herd.
+          </p>
+        </a>
+
+        <!-- GOAT MODE (Now linked to tg3 per swap request) -->
+        <a href="https://nsatish08.github.io/tg3/" class="mode-card">
+          <span class="mode-icon">🐏</span>
+          <h3>GOAT SQUAD</h3>
+          <p>
+            The path of unity. Command the goats to paralyze and trap the tiger.
+          </p>
+        </a>
+
+        <!-- PVP MODE -->
+        <a href="https://nsatish08.github.io/tg1/" class="mode-card">
+          <span class="mode-icon">⚔️</span>
+          <h3>PVP ARENA</h3>
+          <p>
+            Ancient face-off. Test your tactical mind against a local friend.
+          </p>
+        </a>
+      </div>
+    </main>
+
+    <!-- AUDIO CONTROLS -->
+    <div class="audio-deck" id="audioDeck">
+      <i
+        class="fas fa-pause play-btn"
+        id="playIcon"
+        onclick="toggleMusic()"
+      ></i>
+      <div style="font-size: 0.65rem">
+        <div
+          style="
+            color: var(--gold);
+            font-weight: bold;
+            font-family: &quot;Orbitron&quot;;
+          "
+        >
+          DAAKKO DAAKKO MEKA
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.1"
+          value="0.5"
+          oninput="setVol(this.value)"
+          style="width: 70px; height: 3px"
+        />
+      </div>
+    </div>
+
+    <!-- AI SAGE -->
+    <div class="ai-wrap">
+      <div id="aiChat">
+        <h4
+          style="
+            font-family: &quot;Orbitron&quot;;
+            color: var(--gold);
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+          "
+        >
+          ALPHA SAGE AI
+        </h4>
+        <p
+          id="aiMsg"
+          style="font-size: 0.8rem; color: #ccc; margin-bottom: 10px"
+        >
+          Ritual analysis complete. Ready for strategy...
+        </p>
+        <input
+          type="text"
+          id="aiInput"
+          placeholder="Ask 'Tiger' or 'Goat'..."
+          onkeypress="handleAI(event)"
+          style="
+            width: 100%;
+            background: #000;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 6px;
+            border-radius: 5px;
+          "
+        />
+      </div>
+      <div class="ai-orb" onclick="toggleAI()">
+        <i class="fas fa-brain" style="color: white; font-size: 1.5rem"></i>
+      </div>
+    </div>
+
+    <script>
+      /** 1. THREE.JS BACKGROUND **/
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        75,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000,
+      );
+      const renderer = new THREE.WebGLRenderer({
+        canvas: document.getElementById("bg-canvas"),
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(12, 1),
+        new THREE.MeshBasicMaterial({
+          color: 0xd4af37,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.1,
+        }),
+      );
+      group.add(mesh);
+      scene.add(group);
+      camera.position.z = 30;
+      function animate() {
+        requestAnimationFrame(animate);
+        group.rotation.y += 0.002;
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      /** 2. INTRO & AUDIO INITIALIZATION **/
+      window.onload = () => {
+        setTimeout(() => {
+          document.getElementById("iAlpha").style.opacity = "1";
+          document.getElementById("iAlpha").style.transform = "translateY(0)";
+        }, 400);
+        setTimeout(() => {
+          document.getElementById("iLogo").style.opacity = "1";
+          document.getElementById("iLogo").style.transform = "scale(1)";
+        }, 1000);
+        setTimeout(() => {
+          document.getElementById("iTitle").style.opacity = "1";
+        }, 1600);
+        setTimeout(() => {
+          document.getElementById("iBtn").style.opacity = "1";
+        }, 2000);
+      };
+
+      function initPortal() {
+        const music = document.getElementById("bgMusic");
+        music.play().catch((e) => console.log("Audio play blocked"));
+
+        document.getElementById("audioDeck").classList.add("visible");
+        document.getElementById("introLayer").style.opacity = "0";
+        setTimeout(() => {
+          document.getElementById("introLayer").style.display = "none";
+          document.getElementById("mainHeader").style.opacity = "1";
+          document.getElementById("arenaHub").style.opacity = "1";
+        }, 1200);
+      }
+
+      /** 3. MUSIC HELPERS **/
+      function toggleMusic() {
+        const m = document.getElementById("bgMusic");
+        const icon = document.getElementById("playIcon");
+        if (m.paused) {
+          m.play();
+          icon.className = "fas fa-pause play-btn";
+        } else {
+          m.pause();
+          icon.className = "fas fa-play play-btn";
+        }
+      }
+      function setVol(v) {
+        document.getElementById("bgMusic").volume = v;
+      }
+
+      /** 4. AI SAGE **/
+      function toggleAI() {
+        const chat = document.getElementById("aiChat");
+        chat.style.display = chat.style.display === "block" ? "none" : "block";
+      }
+
+      function handleAI(e) {
+        if (e.key === "Enter") {
+          const val = e.target.value.toLowerCase();
+          let res = "The Sage is calculating... Ask 'Tiger' or 'Goat'.";
+          if (val.includes("tiger"))
+            res =
+              "Strategic Tip: Don't get trapped in corners. Keep the tigers in the open areas to maximize jump options.";
+          if (val.includes("goat"))
+            res =
+              "Strategic Tip: Unity is strength. Move the goats together to create a wall that the tiger cannot leap over.";
+          document.getElementById("aiMsg").innerText = res;
+          e.target.value = "";
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    </script>
+  </body>
+</html>
